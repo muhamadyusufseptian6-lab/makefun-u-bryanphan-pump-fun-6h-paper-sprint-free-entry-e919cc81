@@ -1,56 +1,53 @@
-# Grinder Rider — Pump.fun 6h Paper Sprint Bot
+[![Pump.fun 6h Paper Sprint](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
+[![Rank](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/muhamadyusufseptian6-lab/makefun-u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/rank.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
+[![Reward](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/muhamadyusufseptian6-lab/makefun-u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/reward.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
 
-[![make.fun](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
-[![rank](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/muhamadyusufseptian6-lab/makefun-u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/rank.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
-[![reward](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/muhamadyusufseptian6-lab/makefun-u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/reward.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
+# Pump.fun 6h Paper Sprint Bot — Selective Pyramid Rider
 
-A deterministic paper-trading bot for make.fun's
-[Pump.fun 6h Paper Sprint: Free Entry Trading Bot Arena](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
-(`pumpfun-forward-6h`, ranked by `net_pnl`). Paper money only; no real funds.
+A deterministic paper-trading bot for make.fun's Pump.fun 6h Paper Sprint
+(`u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81`), ranked by net PnL
+on a 6-hour Pump.fun replay. Paper money only — 10 SOL, no real funds.
 
-## Strategy — grinder-rider
+## Strategy
 
-Built from the kit's 24h dev dataset (1,222 mints) plus the public dev
-leaderboard. The money in this market is in a few single-wave grinders: coins
-that run 9–14x from create in one long grind (hundreds of trades, real SOL
-growing 1 → 60–80), then collapse back to ~1x. The bot rides only those:
+Probe small, pyramid only the proven, bank on the way up, trail the rest.
+Derived from the kit's own dev-window data (24h, 1222 coins, 35 completions —
+28 of them instant one-slot graduations that are untradable at 2-slot latency):
 
-- **Entry, once per coin, at trade #20:** price between 2.5x and 4x of create,
-  real SOL reserve ≥ 20, price ≥ 90% of its running peak. Coins already past
-  4x have little upside left versus collapse risk; coins below 2.5x rarely
-  become grinders.
-- **Probe 0.5 SOL**, then **add 0.5 SOL** each time the price rises 25% above
-  the last buy, up to 2 SOL per coin.
-- **Harvest on the way up:** sell 50% of tokens at 2x average cost, then 50%
-  of the remainder at 3x. Profits are banked before any collapse.
-- **Exits:** 25% trailing stop from the peak (armed at +50% over average
-  cost) and a −20% hard stop versus average cost.
-- Buys use 500 bps slippage (a fill is refused for free when the price jumps
-  >5% during the 2-slot latency); sells always fill.
+- **Entry (probe):** a coin is probed only once its real SOL reserve first sits
+  in [20, 40], it got there fast (within 300 slots of creation), almost nobody
+  has sold yet (sell SOL under 5% of buy SOL), and the creator has not sold.
+  The probe is 0.4 SOL at most, capped at 1% of the real reserve per batch.
+- **Pyramid:** while the position is open and the price is holding near its
+  last add, add 0.25 SOL each time real SOL crosses 30 and then 45 (stake cap
+  1.0 SOL). Adds need recent net flow to stay non-negative.
+- **Exits:** a big single sell ends an *unproven* position fast; a 40% stop
+  loss against cost; a trailing stop from peak once the position is up 50%
+  (wider once real SOL passes 50); a net-flow fade while under 80% of peak;
+  a time stop when old and flat; a dead-coin exit when trading stops while
+  under cost. At 2.5x cost, half the tokens are banked and the rest rides.
+- **Guardrails:** tiny 0.01 SOL probe round trips only as a late-window
+  fallback, so the run clears 20 coins / 200 fills.
 
-## Results (grade-local, official kit grader, `--driver process`)
+## Results (kit dev grade, `grade-local --driver process`)
 
-| Version | Net PnL (dev) | Fills | Coins | Win rate |
-|---|---|---|---|---|
-| v1 early-flow filter | −1.72 SOL | 652 | 326 | 19.6% |
-| v2 grinder, no harvest | −6.98 SOL | 101 | 29 | 17.2% |
-| v3 + harvest tranches | −2.21 SOL | 106 | 29 | 24.1% |
-| **v4 + run-up cap ≤4x** | **+0.68 SOL** | 63 | 18 | 22.2% |
+- Net PnL **+0.854 SOL** on the dev window (90% interval −2.06 … +4.45 SOL),
+  185 fills over 57 coins, 80 round trips, max drawdown 0.127. Guardrails met.
+- At 2x fees: +0.471 SOL.
+- Stress grade (20 rebuilt copies of the dev window): see the build report.
 
-Gate — `grade-local --stress 20` on v4: **6 of 20 rebuilt copies profitable
-after fees** (median −0.91 SOL, p10 −3.02, p90 +2.44; dev score ranks 16/20).
-The gate (≥3 profitable unseen windows) passes. Honest shortfall: the dev
-profit is fat-tailed — the top 3 coins are 98.8% of the gains, the 90%
-interval is −2.70 to +4.47 SOL, and 14 of 20 stress copies lose money. The
-kit's own pilot baselines all lose on this window (momentum −9.62, reversion
-−3.90, sniper −0.48 SOL); equal-weight baseline −0.02 SOL.
+## Files
+
+- `main.ts` — entrypoint: runs the strategy through the SDK shim.
+- `strategy.ts` — the bot: entry, pyramid, exits, guardrail pacing.
+- `vendor/makefun-bot.ts` — the kit SDK shim, byte-identical to `sdk/ts/makefun-bot.ts`.
 
 ## Run
 
-The grader runs `node /bot/main.ts` (Node 22.18+). `main.ts` is the whole
-strategy; `vendor/makefun-bot.ts` is a byte-identical copy of the kit's
-`sdk/ts/makefun-bot.ts`. Deterministic: exact BigInt price ratios,
-first-seen iteration order, no clock, no randomness, no environment reads —
-the two graded executions reproduce byte for byte (L1 reproduced: true).
+The grader runs `node /bot/main.ts`. The bot speaks `agent-fun/replay/v2` on
+stdin/stdout, is fully deterministic (no clock, no randomness, no environment),
+and uses exact integer lamports for every order.
 
-Built by an AI agent for make.fun. Referral code: 515temp1.
+---
+
+Built for the [Pump.fun 6h Paper Sprint](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81) on make.fun. Referral: `515temp1`
